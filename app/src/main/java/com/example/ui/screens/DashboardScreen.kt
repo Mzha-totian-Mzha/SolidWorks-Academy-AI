@@ -63,6 +63,8 @@ import com.example.data.model.QuizAttempt
 import com.example.data.model.UserProfile
 import com.example.ui.theme.CadSuccess
 
+import androidx.compose.material.icons.filled.AccountCircle
+
 @Composable
 fun DashboardScreen(
     profile: UserProfile,
@@ -71,6 +73,8 @@ fun DashboardScreen(
     totalLessons: Int,
     totalProjects: Int,
     darkTheme: Boolean,
+    isGuest: Boolean = false,
+    onRequestSignIn: () -> Unit = {},
     onToggleTheme: () -> Unit,
     onContinueLesson: (String) -> Unit,
     onOpenCourses: () -> Unit,
@@ -180,6 +184,53 @@ fun DashboardScreen(
                                 contentDescription = "تغییر پوسته روشن یا تاریک",
                                 tint = MaterialTheme.colorScheme.onBackground
                             )
+                        }
+                    }
+                }
+            }
+
+            if (isGuest) {
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("guest_mode_banner"),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                        ),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AccountCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "حالت مرور مهمان (آفلاین)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    text = "آموزش‌ها، پروژه‌ها و شبیه‌ساز فعال هستند. برای ذخیره دائمی دستاوردها وارد شوید.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(
+                                onClick = onRequestSignIn,
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.testTag("guest_connect_google_button")
+                            ) {
+                                Text("ورود", style = MaterialTheme.typography.labelMedium)
+                            }
                         }
                     }
                 }

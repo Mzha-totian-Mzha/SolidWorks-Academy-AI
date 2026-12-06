@@ -53,9 +53,14 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
 
+import androidx.compose.material.icons.filled.PersonOutline
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.testTag
+
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onEnterAsGuest: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -218,6 +223,26 @@ fun AuthScreen(
                 },
                 onAuthError = { msg -> errorMessage = msg }
             )
+
+            OutlinedButton(
+                onClick = onEnterAsGuest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag("guest_entry_button"),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PersonOutline,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "ورود به عنوان مهمان (مشاهده بدون ثبت‌نام)",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
 
             Text(
                 text = "با ورود به حساب Google، پیشرفت دوره‌ها، نمرات آزمون‌ها و یادداشت‌های مربی هوشمند به صورت امن ذخیره می‌شود.",

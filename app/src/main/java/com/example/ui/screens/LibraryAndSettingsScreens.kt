@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -139,6 +140,7 @@ fun SettingsProgressScreen(
     profile: UserProfile,
     attemptsState: UiState<List<QuizAttempt>>,
     darkTheme: Boolean,
+    isGuest: Boolean = false,
     onToggleTheme: () -> Unit,
     onSelectSwVersion: (String) -> Unit,
     onSignOut: () -> Unit,
@@ -250,6 +252,24 @@ fun SettingsProgressScreen(
                 }
             }
 
+            if (isGuest) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("وضعیت حساب: کاربر مهمان", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                text = "پیشرفت و یادداشت‌ها موقتاً روی حافظه این دستگاه نگهداری می‌شوند. با اتصال به حساب Google، همه اطلاعات روی فضای ابری پشتیبان‌گیری شده و هیچ‌گاه از دست نمی‌رود.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
             item {
                 OutlinedButton(
                     onClick = onSignOut,
@@ -257,11 +277,19 @@ fun SettingsProgressScreen(
                         .fillMaxWidth()
                         .height(50.dp)
                         .testTag("sign_out_button"),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = if (isGuest) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    )
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                    Icon(
+                        imageVector = if (isGuest) Icons.Default.AccountCircle else Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = null
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.sign_out), fontWeight = FontWeight.Bold)
+                    Text(
+                        text = if (isGuest) "ورود به حساب گوگل و همگام‌سازی ابری" else stringResource(R.string.sign_out),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }

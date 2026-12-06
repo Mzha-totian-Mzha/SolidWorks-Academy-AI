@@ -158,27 +158,43 @@ private fun AppRoot(
     onToggleTheme: () -> Unit
 ) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    var isGuest by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
             currentUser = auth.currentUser
+            if (auth.currentUser != null) {
+                isGuest = false
+            }
         }
         Firebase.auth.addAuthStateListener(listener)
         onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
     val user = currentUser
-    if (user == null) {
-        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+    if (user == null && !isGuest) {
+        AuthScreen(
+            onAuthSuccess = {
+                currentUser = Firebase.auth.currentUser
+                isGuest = false
+            },
+            onEnterAsGuest = {
+                isGuest = true
+            }
+        )
     } else {
-        val uid = user.uid
-        val displayName = user.displayName ?: user.email?.substringBefore("@") ?: "مهندس طراح"
-        key(uid) {
+        val uid = user?.uid ?: "guest_local"
+        val displayName = user?.displayName ?: user?.email?.substringBefore("@") ?: "کاربر مهمان"
+        key(if (isGuest) "guest" else uid) {
             AuthenticatedAppShell(
                 currentUserId = uid,
                 initialDisplayName = displayName,
+                isGuest = isGuest,
                 darkTheme = darkTheme,
-                onToggleTheme = onToggleTheme
+                onToggleTheme = onToggleTheme,
+                onRequestSignIn = {
+                    isGuest = false
+                }
             )
         }
     }
@@ -188,15 +204,17 @@ private fun AppRoot(
 private fun AuthenticatedAppShell(
     currentUserId: String,
     initialDisplayName: String,
+    isGuest: Boolean,
     darkTheme: Boolean,
-    onToggleTheme: () -> Unit
+    onToggleTheme: () -> Unit,
+    onRequestSignIn: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val viewModel: AcademyViewModel = viewModel(
-        key = currentUserId,
+        key = if (isGuest) "guest" else currentUserId,
         factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY]) {
@@ -208,7 +226,8 @@ private fun AuthenticatedAppShell(
                     repository = AcademyRepository(db),
                     aiRepository = MentorAiRepository(),
                     currentUserId = currentUserId,
-                    initialDisplayName = initialDisplayName
+                    initialDisplayName = initialDisplayName,
+                    isGuest = isGuest
                 )
             }
         }
@@ -332,6 +351,8 @@ private fun AuthenticatedAppShell(
                                     totalLessons = viewModel.totalLessonsCount(),
                                     totalProjects = viewModel.totalProjectsCount(),
                                     darkTheme = darkTheme,
+                                    isGuest = isGuest,
+                                    onRequestSignIn = onRequestSignIn,
                                     onToggleTheme = onToggleTheme,
                                     onContinueLesson = { id -> navController.navigate(Routes.lessonDetail(id)) },
                                     onOpenCourses = { navigateTopTab(Routes.COURSES) },
@@ -455,9 +476,16 @@ private fun AuthenticatedAppShell(
                                     profile = activeProfile,
                                     attemptsState = quizAttemptsState,
                                     darkTheme = darkTheme,
+                                    isGuest = isGuest,
                                     onToggleTheme = onToggleTheme,
                                     onSelectSwVersion = viewModel::updateSwVersion,
-                                    onSignOut = { signOut(credentialManager, scope) },
+                                    onSignOut = {
+                                        if (isGuest) {
+                                            onRequestSignIn()
+                                        } else {
+                                            signOut(credentialManager, scope)
+                                        }
+                                    },
                                     onBack = { navController.popBackStack() }
                                 )
                             }
