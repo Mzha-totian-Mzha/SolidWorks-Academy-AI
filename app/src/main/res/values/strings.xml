@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">SolidWorks AI</string>
+    <string name="app_subtitle">آکادمی هوشمند طراحی مهندسی و مدل‌سازی سه‌بعدی</string>
+    <string name="sign_in_google">ورود با حساب Google</string>
+    <string name="sign_out">خروج از حساب</string>
+    <string name="nav_home">داشبورد</string>
+    <string name="nav_courses">دوره‌ها</string>
+    <string name="nav_projects">پروژه‌ها</string>
+    <string name="nav_mentor">مربی AI</string>
+    <string name="nav_tools">ابزارها</string>
+</resources>

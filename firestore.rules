@@ -1,0 +1,175 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSwVersion(version) {
+      return version is string && version in ['2020', '2021', '2022', '2023', '2024', '2025'];
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list &&
+             listVal.size() <= maxItems &&
+             (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 128));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 80 &&
+             isValidSwVersion(data.targetSwVersion) &&
+             data.xp is int &&
+             data.xp >= 0 &&
+             data.xp <= 1000000 &&
+             isValidStringList(data.completedLessonIds, 200) &&
+             isValidStringList(data.completedProjectIds, 100) &&
+             isValidStringList(data.bookmarkedItemIds, 200);
+    }
+
+    function isValidQuizAttempt(data, userId) {
+      return data.userId == userId &&
+             data.categoryId is string &&
+             data.categoryId.size() >= 1 &&
+             data.categoryId.size() <= 64 &&
+             data.categoryTitle is string &&
+             data.categoryTitle.size() >= 1 &&
+             data.categoryTitle.size() <= 100 &&
+             data.score is int &&
+             data.score >= 0 &&
+             data.score <= 100 &&
+             data.correctCount is int &&
+             data.correctCount >= 0 &&
+             data.correctCount <= 50 &&
+             data.totalQuestions is int &&
+             data.totalQuestions >= 1 &&
+             data.totalQuestions <= 50 &&
+             data.correctCount <= data.totalQuestions &&
+             data.timedMode is bool &&
+             data.durationSeconds is int &&
+             data.durationSeconds >= 0 &&
+             data.durationSeconds <= 3600 &&
+             isValidStringList(data.weakTopics, 20);
+    }
+
+    function isValidMentorNote(data, userId) {
+      return data.userId == userId &&
+             data.question is string &&
+             data.question.size() >= 1 &&
+             data.question.size() <= 500 &&
+             data.answer is string &&
+             data.answer.size() >= 1 &&
+             data.answer.size() <= 4000 &&
+             data.topic is string &&
+             data.topic.size() >= 1 &&
+             data.topic.size() <= 80;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'targetSwVersion', 'xp',
+                         'completedLessonIds', 'completedProjectIds', 'bookmarkedItemIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'targetSwVersion', 'xp',
+                         'completedLessonIds', 'completedProjectIds', 'bookmarkedItemIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'targetSwVersion', 'xp',
+                         'completedLessonIds', 'completedProjectIds', 'bookmarkedItemIds',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /quizAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'categoryId', 'categoryTitle', 'score',
+                           'correctCount', 'totalQuestions', 'timedMode',
+                           'durationSeconds', 'weakTopics', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'categoryId', 'categoryTitle', 'score',
+                           'correctCount', 'totalQuestions', 'timedMode',
+                           'durationSeconds', 'weakTopics', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidQuizAttempt(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /mentorNotes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'question', 'answer', 'topic', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'question', 'answer', 'topic', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidMentorNote(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SolidWorks AI",
+  "description": "اپلیکیشن جامع آموزش هوشمند SolidWorks از مبتدی تا مهندسی حرفه‌ای با مربی AI، پروژه‌های عملی، آزمون، فرهنگ لغت و شبیه‌ساز سه‌بعدی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

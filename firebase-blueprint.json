@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner progress profile for SolidWorks Academy AI",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the learner" },
+        "displayName": { "type": "string", "description": "Learner display name" },
+        "targetSwVersion": { "type": "string", "enum": ["2020", "2021", "2022", "2023", "2024", "2025"] },
+        "xp": { "type": "integer", "description": "Accumulated experience points" },
+        "completedLessonIds": { "type": "array", "description": "Completed lesson identifiers" },
+        "completedProjectIds": { "type": "array", "description": "Completed project identifiers" },
+        "bookmarkedItemIds": { "type": "array", "description": "Bookmarked lesson or glossary identifiers" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "targetSwVersion",
+        "xp",
+        "completedLessonIds",
+        "completedProjectIds",
+        "bookmarkedItemIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Completed quiz or timed challenge score record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "categoryId": { "type": "string", "description": "Course or quiz category identifier" },
+        "categoryTitle": { "type": "string", "description": "Persian title of the quiz category" },
+        "score": { "type": "integer", "description": "Percentage score 0..100" },
+        "correctCount": { "type": "integer", "description": "Number of correct answers" },
+        "totalQuestions": { "type": "integer", "description": "Total number of questions" },
+        "timedMode": { "type": "boolean", "description": "Whether timed challenge mode was enabled" },
+        "durationSeconds": { "type": "integer", "description": "Elapsed seconds" },
+        "weakTopics": { "type": "array", "description": "Topics answered incorrectly for weak-point coaching" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "categoryId",
+        "categoryTitle",
+        "score",
+        "correctCount",
+        "totalQuestions",
+        "timedMode",
+        "durationSeconds",
+        "weakTopics",
+        "createdAt"
+      ]
+    },
+    "MentorNote": {
+      "title": "MentorNote",
+      "description": "Saved AI Mentor answer or design guidance note",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "question": { "type": "string", "description": "Learner question prompt" },
+        "answer": { "type": "string", "description": "AI Mentor response text" },
+        "topic": { "type": "string", "description": "SolidWorks feature or topic tag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "question", "answer", "topic", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user SolidWorks learning progress and preferences"
+    },
+    "/users/{userId}/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Per-user quiz attempt history and weak-point diagnostics"
+    },
+    "/users/{userId}/mentorNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/MentorNote" },
+      "description": "Per-user bookmarked AI Mentor explanations"
+    }
+  }
+}
